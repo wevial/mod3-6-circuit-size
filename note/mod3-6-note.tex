@@ -59,7 +59,7 @@ Knuth's answer to exercise 7.2.2.2--480 calls ``still unknown'', at the value hi
 bound comes from refuting a SAT (Boolean satisfiability) encoding strengthened with symmetry-breaking and
 gate-elimination clauses. Lean~4 proves the CNF (conjunctive normal form) generator and every added clause
 sound, and proves that a minimum circuit gives a satisfying assignment. The result is a Lean theorem whose only hypotheses are that 22 families of
-Lean-generated CNFs, \NAllCNFs{} formulas in all, are unsatisfiable. Each formula was solved again on a second
+Lean-generated CNFs, \NAllCNFs{} formulas in all, are unsatisfiable. Each formula was re-solved on a second
 machine. Two formally verified checkers accepted every proof in the LRAT refutation format.
 \end{abstract}
 
@@ -76,7 +76,7 @@ where $[\cdot]$ is 1 if the condition holds and 0 otherwise. Inputs are numbered
 Lean files number them from 0.
 
 Knuth's answer to exercise 480 of \S7.2.2.2 \cite{knuth} gives $\size(\MOD{r}{n})$ for $n\le5$ and
-$\size(\MOD{0}{6})=12$, found by SAT solving, and says:\footnote{Quoted as Kulikov, Pechenev and Slezkin quote
+$\size(\MOD{0}{6})=12$, found by SAT solving. He says:\footnote{Quoted as Kulikov, Pechenev and Slezkin quote
 it \cite[p.~3]{kps}; the wording was checked against the \LaTeX{} source of their arXiv paper. I have not
 seen the book itself.} ``The case $n = 6$ and $r \neq 0$, which lies tantalizingly close to the limits of
 today's solvers, is still unknown.'' He conjectures
@@ -86,8 +86,8 @@ today's solvers, is still unknown.'' He conjectures
 Kulikov, Pechenev and Slezkin \cite[Theorem~1]{kps} build circuits of size~\eqref{eq:conj} from blocks
 $\mathrm{IN}_k$, $\mathrm{MID3}$ and $\mathrm{OUT}$; in particular 13 gates suffice for $n=6$, $r\in\{1,2\}$.
 The question was whether 12 suffice. Knuth's values for $r=0,1,2$ are $3,4,4$ ($n=3$), $7,7,6$ ($n=4$) and $10,9,10$
-($n=5$); all agree with \eqref{eq:conj}, and their lower bounds are re-derived inside the theorem below from
-their own SAT runs. Searches on 23 and 24 October 2026 (Knuth's errata for Volume~4B to April 2026, the reachable
+($n=5$); all agree with \eqref{eq:conj}, and each lower bound is re-derived inside the theorem below from
+its own SAT runs. Searches on 23 and 24 October 2026 (Knuth's errata for Volume~4B to April 2026, the reachable
 papers citing
 \cite{kps}, and the MOD3 experiments in Kulikov's repository \texttt{circuit\_improvement}, last changed in
 January 2026) found no resolution of $n=6$, $r\ne0$. That is evidence about the searches, not proof that nobody
@@ -106,9 +106,9 @@ negation folds into the tables of the gates that read the input (\lean{CircuitDu
 work is to show that no 12-gate circuit computes $\MOD{1}{6}$.
 
 The Lean theorem, \lean{CnfRuns.mod3\_6\_size\_13}, also allows a gate to read one node
-twice or read a constant. Its lower bound therefore holds in the usual sense (Appendix~\ref{app:lean}). Its 22
-hypotheses, one per SAT run, each state that a list of Lean-generated CNFs is unsatisfiable
-(Appendix~\ref{app:hyps}). It uses only the axioms \lean{propext}, \lean{Classical.choice} and
+twice or read a constant, so its lower bound holds in the usual sense (Appendix~\ref{app:lean}). The theorem has 22
+hypotheses, one per SAT run: each states that a list of Lean-generated CNFs is unsatisfiable
+(Appendix~\ref{app:hyps}). The theorem uses only the axioms \lean{propext}, \lean{Classical.choice} and
 \lean{Quot.sound}.
 
 \section{The 13-gate circuit}\label{sec:circuit}
@@ -136,23 +136,23 @@ on all 64 inputs by \lean{decide} (\lean{Mod3Upper.mod3\_1\_upper}). The upper b
 
 The encoding asks whether a circuit of exactly $r$ gates computes $f$, in the usual pattern of SAT-based exact
 synthesis \cite{haaswijk}. For each gate $x_i$, $n<i\le n+r$, there are selectors $s_{ijk}$ for the pairs
-$j<k<i$, exactly one of them true; table bits $t_i(0,1)$, $t_i(1,0)$, $t_i(1,1)$, with $t_i(0,0)=0$ (gates
-are \emph{normal}); and a value $v_{i,a}$ for each input row $a\in\{0,1\}^n$, with clauses
-$s_{ijk}\wedge v_{j,a}=p\wedge v_{k,a}=q \Rightarrow v_{i,a}=t_i(p,q)$. An output selector $o_i$ (exactly one)
+$j<k<i$, exactly one of them true, and table bits $t_i(0,1)$, $t_i(1,0)$, $t_i(1,1)$, with $t_i(0,0)=0$ (gates
+are \emph{normal}). Each gate also has a value $v_{i,a}$ for each input row $a\in\{0,1\}^n$, with clauses
+$s_{ijk}\wedge v_{j,a}=p\wedge v_{k,a}=q \Rightarrow v_{i,a}=t_i(p,q)$. Output selectors $o_i$, exactly one of them true,
 and a bit $\nu$ say $o_i\Rightarrow v_{i,a}\oplus\nu=f(a)$. Nothing is lost: every gate in a minimum circuit
 reads two distinct earlier nodes, and a gate whose table is 1 on $00$ can store its complement, with the negation
 moved into its readers' tables or into $\nu$ (\lean{Reduction.shape\_of\_min}). An $r=12$ instance for $\MOD{1}{6}$ has a little
 over 16{,}000 variables and about 640{,}000 clauses.
 
 The search scans $r=1,2,\dots$ The added clauses (Section~\ref{sec:constraints}) exclude many $r$-gate
-circuits, including any with an unused gate, but keep a canonical form of every minimum circuit. So if the minimum
-size were some $r\le12$, that form would satisfy the $r$-gate instance; refuting every $r\le12$ gives
+circuits, including any with an unused gate, but keep a canonical form of every minimum circuit. If the minimum
+size were some $r\le12$, that form would satisfy the $r$-gate instance. Refuting every $r\le12$ gives
 $\size\ge13$ (\lean{Tower.lower}). For $\MOD{1}{6}$, $r\le11$ is refuted with the base clauses and \emph{elim}
 alone, each in under 2 seconds. For $r\le10$ this is classical gate elimination: setting $x_v=1$ leaves
 $\MOD{0}{5}$, of size 10, so the \emph{elim} bound $\max(r-10,0)$ is 0 and no gate may read any input. At $r=11$ the solver does real work (245{,}453 proof steps). The case
 $r=12$ needs all of Section~\ref{sec:constraints} and the split of Section~\ref{sec:cubes}.
 
-Lean generates the CNFs in the theorem (\lean{CnfGen}) using a transcription of the Python encoder. The two
+Lean generates the CNFs in the theorem (\lean{CnfGen}) using a transcription of the Python encoder. Both
 write the same DIMACS bytes wherever they were compared (every leaf of every split run, and the scans at
 sampled $r$). \lean{CnfSound.adm\_sat} proves that every circuit meeting a run's constraints satisfies that
 run's CNF.
@@ -215,16 +215,16 @@ two.}\label{tab:bounds}
 \emph{elim} and \emph{elim2} count a syntactic subset of the gates \emph{sem} counts: gates reading a fixed
 input, gates reading a gate that reads a fixed input and becomes constant, and for \emph{elim2} gates reading the
 gate on $(x_u,x_v)$. Each is redundant (\lean{Mod3Lower.elim\_redundant}, \lean{elim2\_redundant}). The
-syntactic clauses propagate from the selectors; the semantic ones propagate through the values. Under \emph{semxor}'s
-$x_u=\bar x_v$ a gate $x_u\oplus x_v$ becomes constant, which fixing one input cannot do; \emph{semeq}'s
-$x_u=x_v$ keeps five inputs where \emph{semxor} keeps four, so its bound is smaller.
+syntactic clauses propagate from the selectors; the semantic ones propagate through the values. Under \emph{semxor}
+($x_u=\bar x_v$), a gate $x_u\oplus x_v$ becomes constant, which fixing one input cannot do. \emph{semeq}
+($x_u=x_v$) keeps five inputs where \emph{semxor} keeps four, so its bound is smaller.
 
 \paragraph{Where the sizes come from.} Each lower bound in Table~\ref{tab:bounds} is proved inside
 the same theorem from its own SAT runs (rows 1--20 of Appendix~\ref{app:hyps}); none is assumed. By \lean{Tower.lower}, if for
 every $r<s$ a run with sound added clauses refutes $r$ gates, then $\size\ge s$. The runs for $w^1_5$ use
-elimination bounds from six functions of three and four inputs (rows 12--17); the tower ends at runs with no elimination bounds.
-($\size(w^1_5)=10$; only $\ge10$ is used.) The stronger bound mattered: \emph{semeq} at $r-9=3$,
-from the earlier $\size(w^1_5)\ge9$, did not help on the hard cubes, while at $r-10=2$ a cube that had taken more
+elimination bounds from six three- and four-input functions (rows 12--17). The tower ends at runs with no elimination bounds.
+($\size(w^1_5)=10$; only $\ge10$ is used.) The stronger bound mattered: \emph{semeq} at $r-9=3$
+(from the earlier $\size(w^1_5)\ge9$) did not help on the hard cubes. At $r-10=2$, a cube that had taken more
 than 3{,}050 CPU-seconds was refuted in about 10 seconds.
 
 \section{The cube split}\label{sec:cubes}
@@ -252,7 +252,7 @@ than 3{,}050 CPU-seconds was refuted in about 10 seconds.
 \end{tikzpicture}
 \caption{The $r=12$ refutation as a cube tree. A cube fixes the first gate's table and the input pairs of the next gates.
 Cubes not refuted quickly were split on the next gate's pair. Counts below arrows to
-leaves show how many the theorem takes from each clause set: without \emph{symin} and \emph{semeq} / with
+leaves show how many leaves the theorem takes from each clause set: without \emph{symin} and \emph{semeq} / with
 \emph{symin} / with both.
 The counts are generated from the run ledgers and checked against the tree data in
 \lean{CnfLeaves}.}\label{fig:tree}
@@ -262,18 +262,18 @@ With \emph{first01}, gate $x_7$ reads $(x_1,x_2)$, and its table is $\wedge$, $x
 $\vee$. That table and the input pairs of $x_8$ and $x_9$ split the $r=12$ instance into $4\cdot21\cdot28=2{,}352$
 cubes, each fixing variables by unit literals added to the CNF. Cubes not refuted within a time limit were split again on the
 pair of $x_{10}$, then of $x_{11}$ (Figure~\ref{fig:tree}). Each level enumerates all values of one selector. Thus
-every circuit meeting the run's constraints lies in a leaf, whatever the tree's shape; \lean{CnfRuns.tree\_cover}
+every circuit meeting the run's constraints lies in a leaf, whatever the tree's shape. \lean{CnfRuns.tree\_cover}
 proves this for any tree data. All \NTreeSThree{} cubes that
-needed splitting begin with $x_7=x_1\oplus x_2$ (\NSplitXor) or $x_7=x_1\wedge x_2$ (\NSplitAnd), and the
+needed splitting begin with $x_7=x_1\oplus x_2$ (\NSplitXor) or $x_7=x_1\wedge x_2$ (\NSplitAnd). The
 leaves under $x_1\oplus x_2$ took \NXorShare\% of the re-check's solver time on this tree. Some leaves were refuted before
-\emph{symin} or \emph{semeq} existed, so the leaves use three nested clause sets; the theorem names each leaf's
-CNF under the set that refuted it, and all three are proved sound for $r=12$ (\lean{CnfRuns.fits\_full6}).
+\emph{symin} or \emph{semeq} existed, so the leaves use three nested clause sets. The theorem names each leaf's
+CNF under the set that refuted it, and all three sets are proved sound for $r=12$ (\lean{CnfRuns.fits\_full6}).
 
 \paragraph{Positive control.} At $r=13$ the same clause set is satisfiable: one cube returned SAT in 190
 seconds. Its model satisfies all 887{,}244 clauses of that cube's CNF and decodes to the circuit of
 Figure~\ref{fig:circuit} (in Lean, \lean{CnfRuns.cnf13\_sat}, under the theorem's hypotheses). This rules out a
-clause set that excludes all small circuits, but not one that excludes exactly the 12-gate ones; the soundness
-proofs rule that out.
+clause set excluding all small circuits, not one excluding exactly the 12-gate ones. The soundness
+proofs rule out the latter.
 
 \section{The verification chain}\label{sec:chain}
 
@@ -307,14 +307,14 @@ Both checkers accepted all \NAllCNFs{} proofs.}\label{fig:chain}
 \end{figure}
 
 The hypotheses (Appendix~\ref{app:hyps}) are 17 scans (\NScanCNFs{} CNFs) and 5 split runs (\NLeafCNFs{} CNFs,
-\NTreeLeaves{} of them the leaves of Figure~\ref{fig:tree}). On 25 October 2026 all \NAllCNFs{} were solved again
-on a second machine, an Apple M4 Pro laptop, with CaDiCaL 3.0.1 writing a proof in binary LRAT, a refutation format in which each
+\NTreeLeaves{} of them the leaves of Figure~\ref{fig:tree}). On 25 October 2026, all \NAllCNFs{} were re-solved
+on a second machine (an Apple M4 Pro laptop) with CaDiCaL 3.0.1, writing binary LRAT proofs. In this refutation format, each
 derived clause lists the earlier clauses (hints) from which it follows by unit propagation. Every proof went to
 two checkers. \lean{lratdirect} builds the CNF in memory from the hypothesis's name and index and runs Lean core's verified LRAT checker.
 \lean{check\_sound} proves acceptance implies \lean{Unsat}. \lean{DirectRuns.mod3\_6\_size\_13\_direct} states
 Theorem~\ref{thm:main} with acceptance as the hypothesis. No file lies between a CNF and its verdict.
-\lean{cake\_lpr}, verified in CakeML down to the generated assembly, its DIMACS parser included, reads the file
-\lean{cnfexport} writes; every leaf's file has the sha256 the search recorded for it. Both accepted every proof. Before the run, both
+\lean{cake\_lpr} (verified in CakeML down to the generated assembly, including its DIMACS parser) reads the file
+\lean{cnfexport} writes. Every leaf's file matches the sha256 the search recorded for it. Both checkers accepted every proof. Before the run, both
 explicitly rejected a proof given for another CNF and proofs with one bit flipped.
 
 \section{What is still trusted}\label{sec:trusted}
@@ -343,7 +343,7 @@ compiler), a wrong verdict would need both checkers' own trusted parts to fail o
 leaf, the ledger's sha256 ties \lean{cake\_lpr}'s input to bytes the Lean compiler did not produce.
 Running one checker on other hardware would remove the shared machine. That has been done only for a
 sample: on 26 October, on an x86-64 machine, both checkers accepted new proofs for the 92 scans, a seeded
-sample of 134 leaves and the three hardest leaves; the other leaves were checked only on the Mac.
+sample of 134 leaves and the three hardest leaves. The other leaves were checked only on the Mac.
 
 \section{Computation}\label{sec:computation}
 
@@ -388,7 +388,7 @@ October; cubes later split or timed out are not counted.}\label{tab:compute}
 Of the re-check's \NCpuTotal{} CPU-hours, \NCpuSolve{} were for solving, \NCpuCake{} for \lean{cake\_lpr} and
 \NCpuDirect{} for \lean{lratdirect}. Leaf times are heavy-tailed: \NUnderOne{} of the
 \NTreeLeaves{} leaves took under a CPU-second to solve, \NOverSixty{} a minute or more, and the 100 slowest
-\NTopHundredShare\% of the solver time. The hardest leaf, \NHardRecorded{} s in the search, took \NHardSolve{} s
+took \NTopHundredShare\% of the solver time. The hardest leaf (\NHardRecorded{} s in the search) took \NHardSolve{} s
 to solve on the re-check, \NHardCake{} s in \lean{cake\_lpr} and \NHardDirect{} s in \lean{lratdirect}.
 
 \section{How to reproduce the result}\label{sec:reproduce}
@@ -398,7 +398,7 @@ The Lean sources, scripts, ledgers and run records are in the repository
 Then \lean{quick} builds the Lean library (Lean 4.33.1 with Mathlib), checking the theorem, circuit and
 every soundness proof; runs the Lean controls; and re-solves the 92 scans and a seeded sample of 134 leaves with
 both checkers (36 minutes on 4 CPUs in a test). Use \lean{full} to re-solve all \NAllCNFs{} CNFs.
-The driver exports each CNF with \lean{cnfexport}, solves it, and gives both checkers the proof. It is the re-check's
+The driver exports each CNF with \lean{cnfexport}, solves it, and gives both checkers the proof. This driver is the re-check's
 \lean{mac\_recheck.py} with three known defects fixed (resume, crash versus rejection, a disk-check race). Any CNF can be checked alone;
 on the re-check the slowest took \NJobMaxMin{} minutes.
 
@@ -439,9 +439,9 @@ provided the computers it ran on, and lent a laptop for the re-check.
 Each row gives one hypothesis of \lean{CnfRuns.mod3\_6\_size\_13}, in theorem order. A scan states that the run's CNF is unsatisfiable at
 every listed $r$. A split run states that every leaf CNF of the run's cube tree is unsatisfiable. \emph{base} is \emph{sym},
 \emph{distinct}, \emph{order}, \emph{allin}, and \emph{first01} when $f$ is symmetric; base$^-$ omits
-\emph{allin}. For $w^1_5$, symmetric only in $y_2,\dots,y_5$, \emph{symin} and \emph{table} range over those
-inputs, and \emph{sem rows} are Lemma~\ref{lem:sem} for every restriction of one or two inputs and every
-substitution $y_v:=y_u$ or $y_v:=\bar y_u$, with sizes from rows 1--6 and 12--17. Row 17 is
+\emph{allin}. For $w^1_5$ (symmetric only in $y_2,\dots,y_5$), \emph{symin} and \emph{table} range over those
+inputs. Its \emph{sem rows} apply Lemma~\ref{lem:sem} to every restriction of one or two inputs and every
+substitution $y_v:=y_u$ or $y_v:=\bar y_u$, using sizes from rows 1--6 and 12--17. Row 17 is
 $p(y)=[\,2y_1+2y_2+y_3+y_4\equiv1 \pmod 3\,]$. The full stack (row 22) is base, \emph{symin}, \emph{table}, and
 Table~\ref{tab:bounds}. The last column counts CNFs; each was re-solved and accepted by both checkers.
 
