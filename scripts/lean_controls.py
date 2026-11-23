@@ -61,7 +61,7 @@ EXPECTED = {
 DECL = re.compile(r'^(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+|noncomputable\s+)*'
                   r'(theorem|lemma|def|abbrev|instance|example|structure|inductive|section|end|namespace)\b\s*(\S*)')
 CONTROL = re.compile(r'^([KD]\d+)_\w*$')
-MSG = re.compile(r'^\S+\.lean:(\d+):(\d+): (error|warning|info): ', re.M)
+MSG = re.compile(r'^\S+\.lean:(\d+):(\d+): (error|warning|info)(?:\([^)]*\))?: ', re.M)  # Lean may tag a message: error(lean.unknownIdentifier):
 
 
 def run(path):
