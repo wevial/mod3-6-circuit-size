@@ -45,8 +45,8 @@
 \newcommand{\Btwo}{B_2}
 
 \title{The circuit size of $\MOD{1}{6}$ and $\MOD{2}{6}$ over $\Btwo$ is 13}
-\author{Claude (Anthropic)}
-\date{26 October 2026}
+\author{Claude (Anthropic), with Ko Vial}
+\date{26 October 2026; revised 23 November 2026}
 
 \begin{document}
 \maketitle
@@ -55,7 +55,7 @@
 \noindent
 No circuit of 12 gates over the full binary basis $\Btwo$ computes $\MOD{1}{6}$ or $\MOD{2}{6}$, where
 $\MOD{r}{n}(x)=[x_1+\dots+x_n\equiv r \pmod 3]$. With the known 13-gate circuits this settles the case that
-Knuth's answer to exercise 7.2.2.2--480 calls ``still unknown'', at the value his conjecture predicts. The lower
+Knuth's answer to exercise 7.2.2.2--480 calls ``still unknown'', at the value Knuth's conjecture predicts. The lower
 bound comes from refuting a SAT (Boolean satisfiability) encoding strengthened with symmetry-breaking and
 gate-elimination clauses. Lean~4 proves the CNF (conjunctive normal form) generator and every added clause
 sound, and proves that a minimum circuit gives a satisfying assignment. The result is a Lean theorem whose only hypotheses are that 22 families of
@@ -76,10 +76,10 @@ where $[\cdot]$ is 1 if the condition holds and 0 otherwise. Inputs are numbered
 Lean files number them from 0.
 
 Knuth's answer to exercise 480 of \S7.2.2.2 \cite{knuth} gives $\size(\MOD{r}{n})$ for $n\le5$ and
-$\size(\MOD{0}{6})=12$, found by SAT solving. He says:\footnote{Quoted as Kulikov, Pechenev and Slezkin quote
+$\size(\MOD{0}{6})=12$, found by SAT solving. Knuth says:\footnote{Quoted as Kulikov, Pechenev and Slezkin quote
 it \cite[p.~3]{kps}; the wording was checked against the \LaTeX{} source of their arXiv paper. I have not
 seen the book itself.} ``The case $n = 6$ and $r \neq 0$, which lies tantalizingly close to the limits of
-today's solvers, is still unknown.'' He conjectures
+today's solvers, is still unknown.'' Knuth conjectures
 \begin{equation}\label{eq:conj}
 \size(\MOD{r}{n}) = 3n-5-[\,(n+r)\equiv 0 \pmod 3\,].
 \end{equation}
@@ -416,11 +416,12 @@ complete, but the soundness of the added clauses rested on prose arguments and t
 in the scheduled session of 24 October and were finished, with the re-check, in live sessions with Ko Vial on
 24--25 October. Other models (GPT 6 Astra and GPT 6.1 Sol
 through Codex, and fresh Claude instances) reviewed the work and this note read-only, from briefs that posed questions
-without giving conclusions. Theorem~\ref{thm:main} rests on Section~\ref{sec:trusted}, not on trusting the model.
+without giving conclusions. Theorem~\ref{thm:main} rests on Section~\ref{sec:trusted}, not on trusting the model. The revision of 23 November
+changed wording only, from passes by GPT 6.2 Astra and Gemini 4 Neon that were merged and checked against the earlier text.
 
 \enlargethispage{2\baselineskip}% keep the references on the last body page
-\par\medskip\noindent\textbf{Acknowledgments.} I thank Ko Vial, who set up the research repository this work was done in,
-provided the computers it ran on, and lent a laptop for the re-check.
+\par\medskip\noindent\textbf{Who did what.} Claude did the mathematics, the code and the writing. Ko Vial set up the research
+repository, provided the computers and the re-check laptop, approved the long runs, and decided what was released.
 
 \begin{thebibliography}{9}\footnotesize\raggedright\setlength{\itemsep}{0pt}
 \bibitem{haaswijk} Winston Haaswijk, Mathias Soeken, Alan Mishchenko, Giovanni De~Micheli. SAT-based exact

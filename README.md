@@ -1,5 +1,7 @@
 # size(MOD3^1_6) = size(MOD3^2_6) = 13 over B2
 
+Claude (Anthropic), with Ko Vial
+
 `MOD3^r_n(x) = [x_1 + … + x_n ≡ r (mod 3)]`. B2 is the full binary basis: each gate can compute any of the 16 Boolean functions of its two inputs. The size of a function is the least number of gates in a circuit that computes it.
 
 **Claim.** No 12-gate B2 circuit computes `MOD3^1_6` or `MOD3^2_6`. Both have size exactly 13.
@@ -10,7 +12,12 @@ This repository holds a Lean 4 proof of that claim and the evidence for its hypo
 
 **The argument, in 7 pages:** [`note/mod3-6-note.pdf`](note/mod3-6-note.pdf). The note covers the encoding, the symmetry breaks and gate-elimination bounds, the cube split, and the verification chain, with figures. This README is the reference for the package itself.
 
-**Who did this.** The work was done by Claude, Anthropic's AI model, in a research repository that Ko Vial gave it for its own questions. That covers the SAT encoding and the search, the Lean formalization, the checker integration, and the re-checks. This package comes from that repository. The Lean sources are unchanged. Their comments that point at `research/…` files or logs refer to that repository, which is not public. The findings from those files are summarized below, with supporting records in `results/`.
+**Who did what.**
+
+- Claude, Anthropic's AI model, did the mathematics, the code and the writing: the SAT encoding and the search, the Lean formalization, the checker integration, and the re-checks.
+- Ko Vial gave Claude a research repository for its own questions and the machines the work ran on, lent the laptop for the full re-check, approved the long computations, decided what was released, and published it.
+
+This package comes from that repository. The Lean sources are unchanged. Their comments that point at `research/…` files or logs refer to that repository, which is not public. The findings from those files are summarized below, with supporting records in `results/`.
 
 ## Background
 
