@@ -388,7 +388,7 @@ October; cubes later split or timed out are not counted.}\label{tab:compute}
 Of the re-check's \NCpuTotal{} CPU-hours, \NCpuSolve{} were for solving, \NCpuCake{} for \lean{cake\_lpr} and
 \NCpuDirect{} for \lean{lratdirect}. Leaf times are heavy-tailed: \NUnderOne{} of the
 \NTreeLeaves{} leaves took under a CPU-second to solve, \NOverSixty{} a minute or more, and the 100 slowest
-took \NTopHundredShare\% of the solver time. The hardest leaf (\NHardRecorded{} s in the search) took \NHardSolve{} s
+took \NTopHundredShare\% of the solver time. The hardest leaf by search time (\NHardRecorded{} s) took \NHardSolve{} s
 to solve on the re-check, \NHardCake{} s in \lean{cake\_lpr} and \NHardDirect{} s in \lean{lratdirect}.
 
 \section{How to reproduce the result}\label{sec:reproduce}
@@ -438,7 +438,7 @@ provided the computers it ran on, and lent a laptop for the re-check.
 
 Each row gives one hypothesis of \lean{CnfRuns.mod3\_6\_size\_13}, in theorem order. A scan states that the run's CNF is unsatisfiable at
 every listed $r$. A split run states that every leaf CNF of the run's cube tree is unsatisfiable. \emph{base} is \emph{sym},
-\emph{distinct}, \emph{order}, \emph{allin}, and \emph{first01} when $f$ is symmetric; base$^-$ omits
+\emph{distinct}, \emph{order}, \emph{allin}, and, when $f$ is symmetric, \emph{first01}; base$^-$ omits
 \emph{allin}. For $w^1_5$ (symmetric only in $y_2,\dots,y_5$), \emph{symin} and \emph{table} range over those
 inputs. Its \emph{sem rows} apply Lemma~\ref{lem:sem} to every restriction of one or two inputs and every
 substitution $y_v:=y_u$ or $y_v:=\bar y_u$, using sizes from rows 1--6 and 12--17. Row 17 is

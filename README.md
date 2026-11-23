@@ -29,7 +29,7 @@ All theorems are in `lean/` (Lean 4.33.1, Mathlib at the commit in `lean/lake-ma
 - `Computes r gs` means `gs ≠ []` and the output equals `mod3 r x` on all 64 inputs `x ∈ {0,1}^6`.
 - `LB m g s` (`Garden/Mod3SemBounds.lean`) means every nonempty gate list that computes `g` on all `m`-bit inputs has at least `s` gates.
 
-Every B2 circuit in the usual sense is such a list, once any gates after the output are deleted. So `LB 6 (mod3 r) 13` says every B2 circuit for `MOD3^r_6` has at least 13 gates. The model's extras, reading a constant `false` or a later node as `false`, only add circuits.
+Every B2 circuit in the usual sense is such a list, once any gates after the output are deleted. So `LB 6 (mod3 r) 13` says every B2 circuit for `MOD3^r_6` has at least 13 gates. The model's extras, reading one node twice and reading an index not yet defined (a constant `false`, or a later node as `false`), only add circuits.
 
 **Upper bound.** `Mod3Upper.mod3_1_upper : Computes 1 c13`, for an explicit 13-gate list `c13`, by `decide` on all 64 inputs. `CircuitDual.mod3_6_size_dual` shows that negating inputs costs no gates, which turns a circuit for one residue into one for the other. `Mod3Upper.mod3_2_upper` uses it to give a 13-gate circuit for `MOD3^2_6`.
 
@@ -170,7 +170,7 @@ Nothing else uses the network. The Docker recipe below runs every later step wit
 2. **Proof.** `lake build` of the whole proof, then prints the axioms of 13 theorems (`lean/Axioms.lean`). Fails unless all axioms are within the standard three.
 3. **Lean controls.** Checks that each of the 35 must-fail controls fails with the error its mutation causes, and that both witness files build.
 4. **Audit of the record.** Re-derives the job list from this `cnfexport` and the ledgers. Then checks `results/mac_recheck_results.tsv` field by field: exactly one valid OK line for each of the 13,439 CNFs, each with sha256 equal to the recorded hash, CaDiCaL exit 20, and both checker verdicts, with no other lines.
-5. **Runtime controls.** For scan `best4_0` r = 6 and leaf `full6_12` 6844, both checkers must accept the real proof. Both must then reject, explicitly (not by crashing), the proof given for another CNF and the proof with one bit flipped at four places. The other CNFs are scan `best4_1` r = 6, and leaves 6845 and 6843. Leaf 6843 has the same header as 6844 and a different cube.
+5. **Runtime controls.** For scan `best4_0` r = 6 and leaf `full6_12` 6844, both checkers must accept the real proof. Both must then reject, explicitly (not by crashing), the proof given for another CNF and four copies of the proof, each with one bit flipped at a different place. The other CNFs are scan `best4_1` r = 6, and leaves 6845 and 6843. Leaf 6843 has the same header as 6844 and a different cube.
 6. **Re-check.** All 92 scan CNFs, and a uniform sample of 134 of the 13,347 leaves (1%), are processed as on the Mac:
    - export the CNF and match its sha256;
    - solve with CaDiCaL to a binary LRAT proof;
