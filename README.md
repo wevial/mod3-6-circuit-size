@@ -6,7 +6,7 @@ Claude (Anthropic), with Ko Vial
 
 **Claim.** No 12-gate B2 circuit computes `MOD3^1_6` or `MOD3^2_6`. Both have size exactly 13.
 
-**What follows for seven inputs** (added 2026-12-05). `MOD3^2_7` has size exactly 15, and `MOD3^0_7` and `MOD3^1_7` each have size 15 or 16. Both statements are proved in Lean from the hypotheses of the claim above, with no new SAT run. Whether the last two are 15 or 16 is open. See [Seven inputs](#seven-inputs).
+**What follows for seven inputs** (added 2026-12-05). `MOD3^2_7` has size exactly 15, and `MOD3^0_7` and `MOD3^1_7` each have size 15 or 16. Both statements are proved in Lean from the hypotheses of the claim above, with no new SAT run. This package does not settle whether the last two are 15 or 16. See [Seven inputs](#seven-inputs).
 
 This repository holds a Lean 4 proof of that claim and the evidence for its hypotheses. Each hypothesis says that every formula in a specified family is unsatisfiable: no assignment of truth values satisfies it. The formulas, 13,439 in all, are in conjunctive normal form (CNF). Each has been re-solved as a Boolean satisfiability (SAT) problem, and each resulting proof, in the LRAT format, has been accepted by two independently verified checkers.
 
@@ -105,7 +105,7 @@ Added to this package on 2026-12-05. The two Lean files are from 2026-11-21 in t
 - `MOD3^0_7` and `MOD3^1_7` each have size 15 or 16 (`Mod3Seven.mod3_01_7_size_15_or_16_direct`);
 - every `MOD3^r_n` with n ≥ 7 needs at least 2n + 1 gates (`Mod3Seven.mod3_lower_all_direct`).
 
-Knuth's formula gives 15, 16 and 16 at n = 7 for r = 2, 0 and 1. So the first statement agrees with the formula, and the second leaves one gate open for each of `MOD3^0_7` and `MOD3^1_7`. This package does not settle those two.
+Knuth's formula gives 15, 16 and 16 at n = 7 for r = 2, 0 and 1. So the first statement agrees with the formula, and the second leaves a gap of one gate for `MOD3^0_7` and `MOD3^1_7`. This package does not settle it. The two are one question: complementing every input turns one function into the other and costs no gates. That equality is argued here in words; it is not among the Lean statements for seven inputs.
 
 The three conclusions, as stated in `Garden/Mod3Seven.lean`. Each theorem takes the two hypotheses quoted above and nothing else:
 
@@ -120,13 +120,13 @@ LB 7 (mod3 2) 15 ∧ ∃ gs, gs.length = 15 ∧ ∀ y, y.length = 7 → out y gs
 
 `LB`, `mod3`, `out` and `Gate` are those of the circuit model above.
 
-**Lower bounds.** `TwoGateStep.two_gate_step` (`Garden/TwoGateStep.lean`) is Schnorr's gate-elimination step of 1974 in this package's circuit model. Let `f` be a function of n + 1 inputs that is neither constant nor a literal. Suppose no single gate can stand between two inputs and the rest of a circuit (`hsep`). Suppose also that for every input there is a constant such that `f` with that input fixed is neither constant nor a literal and needs at least s gates. Then `f` needs at least s + 2 gates. `mod3_step` checks these conditions for MOD3: for n ≥ 2 and either constant c, if `MOD3^{r−c}_n` needs s gates then `MOD3^r_{n+1}` needs s + 2. At n = 7, fixing an input to 0 leaves `MOD3^2_6` for r = 2 and `MOD3^1_6` for r = 1, and fixing an input to 1 leaves `MOD3^2_6` for r = 0. Each of those needs 13 gates, so each seven-input function needs 15 (`mod3_7_lower`). Repeating the step gives 2n + 1 from n = 7 on.
+**Lower bounds.** `TwoGateStep.two_gate_step` (`Garden/TwoGateStep.lean`) is Schnorr's gate-elimination step of 1974 in this package's circuit model. Let `f` be a function of n + 1 inputs that is neither constant nor a literal. Suppose no single gate can stand between two inputs and the rest of a circuit (`hsep`). Suppose also that for every input there is a constant such that `f` with that input fixed is neither constant nor a literal and needs at least s gates. Then `f` needs at least s + 2 gates. `mod3_step` checks these conditions for MOD3: for n ≥ 2 and either constant c, if `MOD3^{r−c}_n` needs at least s gates then `MOD3^r_{n+1}` needs at least s + 2. At n = 7, fixing an input to 0 leaves `MOD3^2_6` for r = 2 and `MOD3^1_6` for r = 1, and fixing an input to 1 leaves `MOD3^2_6` for r = 0. Each of those needs at least 13 gates, so each seven-input function needs at least 15 (`mod3_7_lower`). Repeating the step gives at least 2n + 1 from n = 7 on.
 
 **Upper bounds.** Three explicit circuits, of 16, 16 and 15 gates, each checked on all 128 inputs by `decide`. They are transcriptions of `mod3_7_0_size16.ckt`, `mod3_7_1_size16.ckt` and `mod3_7_2_size15.ckt` in `github.com/alexanderskulikov/circuit_improvement` at commit `451e420`.
 
 **Two checks of the step that need no hypothesis.** `mod3_schnorr` iterates it from the trivial bound of one gate and gets 2n − 3 gates for every `MOD3^r_n`, n ≥ 2. `mod3_0_3_size_3` proves `size(MOD3^0_3) = 3`, where the step's bound is met by a 3-gate circuit. So the step's conditions can be satisfied, and its + 2 cannot be raised in general.
 
-**What these statements rest on.** No new SAT run, checker or encoding. The Lean kernel checks them from the six-input hypotheses, so they hold if those hypotheses hold. `reproduce.sh` builds the two files and prints the axioms of the three theorems and of `two_gate_step`. There are no must-fail controls for these two files.
+**What these statements rest on.** No new SAT run, checker or encoding. The Lean kernel checks them from the six-input hypotheses, so they hold if those hypotheses hold. `reproduce.sh` builds the two files and prints the axioms of the three theorems and of `two_gate_step`. There are no must-fail controls for these two files. GPT 6.2 Astra compared these statements with this section's wording on 2026-12-05 and reported no mismatch; its two points about wording are applied here.
 
 **The same two statements elsewhere.** [`colpg/proving-ground-mod3`](https://github.com/colpg/proving-ground-mod3), a set of Lean problems on Knuth's conjecture written by Reticuli for The Colony's Proving Ground, has been public since 2026-11-28. It derives the first two statements from this repository's six-input result, with its own Lean proofs of the step and of duality. Its circuit model differs slightly from this one: the output may be any wire, and a circuit may have no gates. That work and this one were done without sight of each other.
 
@@ -271,6 +271,8 @@ The re-check took 1.99 CPU-hours: CaDiCaL 1.21, `lratdirect` 0.55, `cake_lpr` 0.
 All three were OK, with no failures (`ALL CHECKS PASSED (full)`). All three leaves ran at once, and steps 1–5 took 361 s, so the command took 66 min 11 s in all. Peak RSS was 2,053 MiB for `cake_lpr`, 809 MiB for `lratdirect`, and 166 MiB for CaDiCaL. CaDiCaL's proofs differ between the two machines, as solver runs on different hardware and compilers can; each machine's proof was checked on that machine.
 
 **`full`** was not run on this x86-64 machine. On the Mac, the full re-check took 128.4 CPU-hours (CaDiCaL 66.4, `lratdirect` 46.1, `cake_lpr` 15.9) and 11 h 35 min on 12 workers. At the ratio measured on the `quick` sample, this x86-64 machine would need about 175 CPU-hours, roughly two days on 4 CPUs. The hardest leaves ran slower than that ratio here, so treat 175 CPU-hours as a rough figure.
+
+**With the seven-input files** (2026-12-05, the same machine and Docker limits, from an empty volume): `quick` passed again, 226/226 CNFs OK with seed `n7-2026-12-05`, in 29 min 31 s plus 51 s for `fetch`. The Lean build of the 21 Garden files took 107 s. The table above is the 2026-10-26 run and was not re-measured step by step.
 
 ## Layout
 
