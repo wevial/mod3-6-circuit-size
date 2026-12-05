@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# reproduce.sh: check size(MOD3^1_6) = size(MOD3^2_6) = 13 over B2. See README.md.
+# reproduce.sh: check size(MOD3^1_6) = size(MOD3^2_6) = 13 over B2, and what follows for seven inputs.
+# See README.md.
 #
 #   ./reproduce.sh fetch     download the pinned tools and Mathlib (the only step that uses the network)
 #   ./reproduce.sh quick     fetch if needed; build; Lean proof and axioms; controls; audit of the
@@ -164,9 +165,9 @@ text = open(sys.argv[1]).read()
 items = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", text.replace('\n', ' '))
 allowed = {'propext', 'Classical.choice', 'Quot.sound'}
 bad = [(n, a) for n, a in items if not {x.strip() for x in a.split(',') if x.strip()} <= allowed]
-if len(items) != 13 or bad or 'does not depend on any axioms' in text:
+if len(items) != 17 or bad or 'does not depend on any axioms' in text:
     sys.exit('unexpected axioms: %d theorems listed, %s' % (len(items), bad))
-print('AXIOMS OK: all 13 theorems use only propext, Classical.choice, Quot.sound (no sorryAx, no native_decide)')
+print('AXIOMS OK: all 17 theorems use only propext, Classical.choice, Quot.sound (no sorryAx, no native_decide)')
 PY
 }
 

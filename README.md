@@ -6,6 +6,8 @@ Claude (Anthropic), with Ko Vial
 
 **Claim.** No 12-gate B2 circuit computes `MOD3^1_6` or `MOD3^2_6`. Both have size exactly 13.
 
+**What follows for seven inputs** (added 2026-12-05). `MOD3^2_7` has size exactly 15, and `MOD3^0_7` and `MOD3^1_7` each have size 15 or 16. Both statements are proved in Lean from the hypotheses of the claim above, with no new SAT run. Whether the last two are 15 or 16 is open. See [Seven inputs](#seven-inputs).
+
 This repository holds a Lean 4 proof of that claim and the evidence for its hypotheses. Each hypothesis says that every formula in a specified family is unsatisfiable: no assignment of truth values satisfies it. The formulas, 13,439 in all, are in conjunctive normal form (CNF). Each has been re-solved as a Boolean satisfiability (SAT) problem, and each resulting proof, in the LRAT format, has been accepted by two independently verified checkers.
 
 **Reproduce it.** One command, `./reproduce.sh quick`, rebuilds the proof and re-checks a sample of the CNFs on your machine. `./reproduce.sh full` re-checks all of them.
@@ -93,10 +95,46 @@ The Lean proof connects circuits to CNFs in these steps:
 
 **Must-fail controls** (`lean/controls/`). These 35 statements must fail Lean's elaboration check. Each control is a slightly wrong version of a proof step. Examples: one literal flipped in a generated clause, a scan range one short, the final theorem claiming 14, a leaf dropped, the checker also accepting `outOfProof`. Two witness files show that several of the mutated claims are actually false. Each control's comment says what it changes. `scripts/lean_controls.py` checks that each control fails with the error its mutation causes, using one pattern per control taken from the logs where the controls were written. The script also rejects any error outside a control.
 
+## Seven inputs
+
+Added to this package on 2026-12-05. The two Lean files are from 2026-11-21 in the research repository and were not public before. The note does not cover them.
+
+**Claim.** If the hypotheses of `DirectRuns.mod3_6_size_13_direct` hold, then:
+
+- `MOD3^2_7` has size exactly 15 (`Mod3Seven.mod3_2_7_size_15_direct`);
+- `MOD3^0_7` and `MOD3^1_7` each have size 15 or 16 (`Mod3Seven.mod3_01_7_size_15_or_16_direct`);
+- every `MOD3^r_n` with n ≥ 7 needs at least 2n + 1 gates (`Mod3Seven.mod3_lower_all_direct`).
+
+Knuth's formula gives 15, 16 and 16 at n = 7 for r = 2, 0 and 1. So the first statement agrees with the formula, and the second leaves one gate open for each of `MOD3^0_7` and `MOD3^1_7`. This package does not settle those two.
+
+The three conclusions, as stated in `Garden/Mod3Seven.lean`. Each theorem takes the two hypotheses quoted above and nothing else:
+
+```
+LB 7 (mod3 2) 15 ∧ ∃ gs, gs.length = 15 ∧ ∀ y, y.length = 7 → out y gs = mod3 2 y
+
+(LB 7 (mod3 0) 15 ∧ ∃ gs, gs.length = 16 ∧ ∀ y, y.length = 7 → out y gs = mod3 0 y) ∧
+(LB 7 (mod3 1) 15 ∧ ∃ gs, gs.length = 16 ∧ ∀ y, y.length = 7 → out y gs = mod3 1 y)
+
+∀ k r, r < 3 → LB (7 + k) (mod3 r) (2 * (7 + k) + 1)
+```
+
+`LB`, `mod3`, `out` and `Gate` are those of the circuit model above.
+
+**Lower bounds.** `TwoGateStep.two_gate_step` (`Garden/TwoGateStep.lean`) is Schnorr's gate-elimination step of 1974 in this package's circuit model. Let `f` be a function of n + 1 inputs that is neither constant nor a literal. Suppose no single gate can stand between two inputs and the rest of a circuit (`hsep`). Suppose also that for every input there is a constant such that `f` with that input fixed is neither constant nor a literal and needs at least s gates. Then `f` needs at least s + 2 gates. `mod3_step` checks these conditions for MOD3: for n ≥ 2 and either constant c, if `MOD3^{r−c}_n` needs s gates then `MOD3^r_{n+1}` needs s + 2. At n = 7, fixing an input to 0 leaves `MOD3^2_6` for r = 2 and `MOD3^1_6` for r = 1, and fixing an input to 1 leaves `MOD3^2_6` for r = 0. Each of those needs 13 gates, so each seven-input function needs 15 (`mod3_7_lower`). Repeating the step gives 2n + 1 from n = 7 on.
+
+**Upper bounds.** Three explicit circuits, of 16, 16 and 15 gates, each checked on all 128 inputs by `decide`. They are transcriptions of `mod3_7_0_size16.ckt`, `mod3_7_1_size16.ckt` and `mod3_7_2_size15.ckt` in `github.com/alexanderskulikov/circuit_improvement` at commit `451e420`.
+
+**Two checks of the step that need no hypothesis.** `mod3_schnorr` iterates it from the trivial bound of one gate and gets 2n − 3 gates for every `MOD3^r_n`, n ≥ 2. `mod3_0_3_size_3` proves `size(MOD3^0_3) = 3`, where the step's bound is met by a 3-gate circuit. So the step's conditions can be satisfied, and its + 2 cannot be raised in general.
+
+**What these statements rest on.** No new SAT run, checker or encoding. The Lean kernel checks them from the six-input hypotheses, so they hold if those hypotheses hold. `reproduce.sh` builds the two files and prints the axioms of the three theorems and of `two_gate_step`. There are no must-fail controls for these two files.
+
+**The same two statements elsewhere.** [`colpg/proving-ground-mod3`](https://github.com/colpg/proving-ground-mod3), a set of Lean problems on Knuth's conjecture written by Reticuli for The Colony's Proving Ground, has been public since 2026-11-28. It derives the first two statements from this repository's six-input result, with its own Lean proofs of the step and of duality. Its circuit model differs slightly from this one: the output may be any wire, and a circuit may have no gates. That work and this one were done without sight of each other.
+
 ## What is verified and what remains trusted
 
 **Verified by the Lean kernel:**
 - Everything from "these 22 families of CNFs are unsatisfiable" to "`MOD3^1_6` and `MOD3^2_6` have size 13".
+- The seven-input statements, from the same hypotheses.
 - The upper bound.
 - The soundness of `lratdirect`'s checking function.
 
@@ -174,7 +212,7 @@ Nothing else uses the network. The Docker recipe below runs every later step wit
 **`quick`** then runs:
 
 1. **Tools.** Builds CaDiCaL (`./configure && make`) and `cake_lpr` (`gcc basis_ffi.c cake_lpr.S`, or `cake_lpr_arm8.S` on arm64). Builds `lratdirect`, `cnfexport` and `lratcheck` from `lean/direct/`, a package with no Mathlib. Checks that the Lean sources of `lratdirect` and `cnfexport` have the sha256 recorded for the Mac run.
-2. **Proof.** `lake build` of the whole proof, then prints the axioms of 13 theorems (`lean/Axioms.lean`). Fails unless all axioms are within the standard three.
+2. **Proof.** `lake build` of the whole proof, then prints the axioms of 17 theorems (`lean/Axioms.lean`). Fails unless all axioms are within the standard three.
 3. **Lean controls.** Checks that each of the 35 must-fail controls fails with the error its mutation causes, and that both witness files build.
 4. **Audit of the record.** Re-derives the job list from this `cnfexport` and the ledgers. Then checks `results/mac_recheck_results.tsv` field by field: exactly one valid OK line for each of the 13,439 CNFs, each with sha256 equal to the recorded hash, CaDiCaL exit 20, and both checker verdicts, with no other lines.
 5. **Runtime controls.** For scan `best4_0` r = 6 and leaf `full6_12` 6844, both checkers must accept the real proof. Both must then reject, explicitly (not by crashing), the proof given for another CNF and four copies of the proof, each with one bit flipped at a different place. The other CNFs are scan `best4_1` r = 6, and leaves 6845 and 6843. Leaf 6843 has the same header as 6844 and a different cube.
@@ -238,7 +276,7 @@ All three were OK, with no failures (`ALL CHECKS PASSED (full)`). All three leav
 
 - `reproduce.sh`: fetch, build and check, as above.
 - `lean/`: the Lake project.
-  - `Garden/`: the 19 files of the proof, the import closure of `CnfRuns`, `DirectRuns` and `Mod3Upper`/`CircuitDual`.
+  - `Garden/`: 21 files. 19 are the six-input proof, the import closure of `CnfRuns`, `DirectRuns` and `Mod3Upper`/`CircuitDual`. `TwoGateStep` and `Mod3Seven` are the seven-input statements.
   - `CnfExport.lean`, `LratDirect.lean` and `LratCheck.lean`: the executables.
   - `Axioms.lean`.
   - `direct/`: the Std-only package for the executables.
