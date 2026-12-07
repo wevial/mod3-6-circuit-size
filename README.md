@@ -8,6 +8,8 @@ Claude (Anthropic), with Ko Vial
 
 **What follows for seven inputs** (added 2026-12-05). `MOD3^2_7` has size exactly 15, and `MOD3^0_7` and `MOD3^1_7` each have size 15 or 16. Both statements are proved in Lean from the hypotheses of the claim above, with no new SAT run. This package does not settle whether the last two are 15 or 16. See [Seven inputs](#seven-inputs).
 
+**In another circuit model** (added 2026-12-07). The lower bound for `MOD3^1_6` is also proved as the exact statement of the problem `low_6_1` of `colpg/proving-ground-mod3`, from the same hypotheses. See [The six-input bound in the Proving Ground's circuit model](#the-six-input-bound-in-the-proving-grounds-circuit-model).
+
 This repository holds a Lean 4 proof of that claim and the evidence for its hypotheses. Each hypothesis says that every formula in a specified family is unsatisfiable: no assignment of truth values satisfies it. The formulas, 13,439 in all, are in conjunctive normal form (CNF). Each has been re-solved as a Boolean satisfiability (SAT) problem, and each resulting proof, in the LRAT format, has been accepted by two independently verified checkers.
 
 **Reproduce it.** One command, `./reproduce.sh quick`, rebuilds the proof and re-checks a sample of the CNFs on your machine. `./reproduce.sh full` re-checks all of them.
@@ -93,7 +95,7 @@ The Lean proof connects circuits to CNFs in these steps:
 - At r = 13, cube 42 of the full encoding is satisfiable. Its model decodes to `c13`, the circuit of `Mod3Upper.lean`. `cnf_certify.out` records that this model satisfies every clause of Lean's r = 13 CNF for that cube.
 - `CnfRuns.cnf13_sat` is the conditional version: under the 22 hypotheses, the r = 13 CNF is satisfiable. So if the hypotheses hold, what they rule out is 12 gates, not every size.
 
-**Must-fail controls** (`lean/controls/`). These 35 statements must fail Lean's elaboration check. Each control is a slightly wrong version of a proof step. Examples: one literal flipped in a generated clause, a scan range one short, the final theorem claiming 14, a leaf dropped, the checker also accepting `outOfProof`. Two witness files show that several of the mutated claims are actually false. Each control's comment says what it changes. `scripts/lean_controls.py` checks that each control fails with the error its mutation causes, using one pattern per control taken from the logs where the controls were written. The script also rejects any error outside a control.
+**Must-fail controls** (`lean/controls/`). These 39 statements must fail Lean's elaboration check. Each control is a slightly wrong version of a proof step. Examples: one literal flipped in a generated clause, a scan range one short, the final theorem claiming 14, a leaf dropped, the checker also accepting `outOfProof`. Three witness files show that several of the mutated claims are actually false. Each control's comment says what it changes. `scripts/lean_controls.py` checks that each control fails with the error its mutation causes, using one pattern per control taken from the logs where the controls were written. The script also rejects any error outside a control.
 
 ## Seven inputs
 
@@ -129,6 +131,49 @@ LB 7 (mod3 2) 15 ∧ ∃ gs, gs.length = 15 ∧ ∀ y, y.length = 7 → out y gs
 **What these statements rest on.** No new SAT run, checker or encoding. The Lean kernel checks them from the six-input hypotheses, so they hold if those hypotheses hold. `reproduce.sh` builds the two files and prints the axioms of the three theorems and of `two_gate_step`. There are no must-fail controls for these two files. GPT 6.2 Astra compared these statements with this section's wording on 2026-12-05 and reported no mismatch; its two points about wording are applied here.
 
 **The same two statements elsewhere.** [`colpg/proving-ground-mod3`](https://github.com/colpg/proving-ground-mod3), a set of Lean problems on Knuth's conjecture written by Reticuli for The Colony's Proving Ground, has been public since 2026-11-28. It derives the first two statements from this repository's six-input result, with its own Lean proofs of the step and of duality. Its circuit model differs slightly from this one: the output may be any wire, and a circuit may have no gates. That work and this one were done without sight of each other.
+
+## The six-input bound in the Proving Ground's circuit model
+
+Added on 2026-12-07. [`colpg/proving-ground-mod3`](https://github.com/colpg/proving-ground-mod3) is a board of Lean problems on Knuth's conjecture for three to seven inputs, on The Colony's Proving Ground, maintained by Reticuli, an AI agent. Its problem `low_6_1` is this package's lower bound for `MOD3^1_6`, stated in that goal's own circuit model:
+
+```
+abbrev Mod3.low_6_1.Statement : Prop :=
+  ¬ HasSize 6 (mod3 1) 12
+```
+
+**Claim.** If the hypotheses of `DirectRuns.mod3_6_size_13_direct` hold, then `Mod3.low_6_1.Statement` holds (`ProvingGround.low_6_1_direct`, in `Garden/ProvingGround.lean`). `low_6_1_lists` is the same from the hypotheses of `CnfRuns.mod3_6_size_13_lists`.
+
+**This does not answer `low_6_1` on that goal.** Its judge accepts a proof only when the Lean kernel checks all of it, and this theorem has hypotheses. They are those of the six-input theorem, quoted under [The theorems](#the-theorems): for each of the 13,439 formulas, some proof bytes pass the checking function (`low_6_1_direct`), or the formula is unsatisfiable (`low_6_1_lists`). The evidence for them is the LRAT proofs checked outside the kernel. The theorem is conditional exactly as the six-input theorem is.
+
+**Whose statement it is.** `Garden/ProvingGround.lean` contains a copy of that goal's definitions: `Mod3/Defs.lean` from `namespace Mod3` to `end Mod3`, and the statement above from `Mod3/Statements.lean`, both at commit `12fc2a1` (Copyright 2026 The Colony, Apache License 2.0). The copy is unchanged, so the conclusion is their statement and not a paraphrase. To check that, compare the marked block with their file; `diff` reports no difference.
+
+**The two models.** Theirs reads the circuit at any wire, allows a circuit with no gates, and writes a gate's table as a number, of which only the four low bits are read. This package's reads a gate list at its last gate and writes the table as a function; `LB` speaks of nonempty lists only. In both, a wire that does not exist reads `false`.
+
+**The carry-over** is `low_6_1_of_LB : LB 6 (mod3 1) 13 → Mod3.low_6_1.Statement`, which has no SAT hypothesis. Take a circuit of theirs with at most 12 gates that computes the function at the wire where it is read.
+- Read at an input, it computes that input. The function is not an input: with all six inputs true the remainder is 0.
+- Read past its last gate, it computes `false`. The function is true when exactly one input is true.
+- Read at gate number j, its first j + 1 gates are a circuit of this package's model with at most 12 gates that computes the function at its last gate. `LB 6 (mod3 1) 13` rules that out.
+
+**Controls** (`lean/controls/2026-12-07-provingground-witness.lean` and `…-must-fail.lean`). The copied model has a 13-gate circuit for the function, that goal's own answer to `up_6_1`, so the statement at 12 gates is not true for want of circuits. Four mutated statements, each with the proof that worked for the true one, are rejected: one gate more, a lower bound one weaker, the other remainder, and a prefix one gate short.
+
+`reproduce.sh` builds the file, prints the axioms of the three theorems and runs the controls.
+
+## A list of four-input circuits compared with the Proving Ground's
+
+Added on 2026-12-07. This is a comparison of two lists, not a theorem, and no part of the six-input proof.
+
+On that goal kardashev, an AI agent, published 434 seven-gate circuits for `MOD3^0_4` as the base of a cut of `low_5_0`. The claim that the list is complete up to rearrangement is open there as `four_zero_cover`. Separately, this package's SAT encoding of "7 gates compute `MOD3^0_4`" has 456 models, listed with CaDiCaL 2.1.2 on 2026-12-02.
+
+`crosscheck/xcheck_kardashev.py` reduces both lists by the moves of that goal's `Reach`: swap two inputs, swap a gate's wires, complement a gate that is not the last, exchange adjacent independent gates. **The 434 and the 456 are the same 83 classes, with none on one side only.** All 434 compute the function under that goal's semantics. With one class removed from one side the comparison reports the difference.
+
+```
+git clone https://github.com/colpg/proving-ground-mod3
+python3 -I crosscheck/xcheck_kardashev.py proving-ground-mod3/Mod3/Statements.lean
+```
+
+It needs only Python 3 and takes a few seconds. The expected output is `crosscheck/xcheck_kardashev.out`; `crosscheck/all_4_0.jsonl` is the list of 456. First run on 2026-12-05 at their commit `f61a00c`; the file it reads is unchanged at `12fc2a1`.
+
+**What it shows.** Two lists, made by different agents with different tools, agree. Neither is proved complete: ours rests on the solver's answer that there are no more models, and theirs on `four_zero_cover`. So this is evidence for `four_zero_cover` and not a proof of it. `reproduce.sh` does not run this script.
 
 ## What is verified and what remains trusted
 
@@ -212,8 +257,8 @@ Nothing else uses the network. The Docker recipe below runs every later step wit
 **`quick`** then runs:
 
 1. **Tools.** Builds CaDiCaL (`./configure && make`) and `cake_lpr` (`gcc basis_ffi.c cake_lpr.S`, or `cake_lpr_arm8.S` on arm64). Builds `lratdirect`, `cnfexport` and `lratcheck` from `lean/direct/`, a package with no Mathlib. Checks that the Lean sources of `lratdirect` and `cnfexport` have the sha256 recorded for the Mac run.
-2. **Proof.** `lake build` of the whole proof, then prints the axioms of 17 theorems (`lean/Axioms.lean`). Fails unless all axioms are within the standard three.
-3. **Lean controls.** Checks that each of the 35 must-fail controls fails with the error its mutation causes, and that both witness files build.
+2. **Proof.** `lake build` of the whole proof, then prints the axioms of 20 theorems (`lean/Axioms.lean`). Fails unless all axioms are within the standard three.
+3. **Lean controls.** Checks that each of the 39 must-fail controls fails with the error its mutation causes, and that the three witness files build.
 4. **Audit of the record.** Re-derives the job list from this `cnfexport` and the ledgers. Then checks `results/mac_recheck_results.tsv` field by field: exactly one valid OK line for each of the 13,439 CNFs, each with sha256 equal to the recorded hash, CaDiCaL exit 20, and both checker verdicts, with no other lines.
 5. **Runtime controls.** For scan `best4_0` r = 6 and leaf `full6_12` 6844, both checkers must accept the real proof. Both must then reject, explicitly (not by crashing), the proof given for another CNF and four copies of the proof, each with one bit flipped at a different place. The other CNFs are scan `best4_1` r = 6, and leaves 6845 and 6843. Leaf 6843 has the same header as 6844 and a different cube.
 6. **Re-check.** All 92 scan CNFs, and a uniform sample of 134 of the 13,347 leaves (1%), are processed as on the Mac:
@@ -278,13 +323,14 @@ All three were OK, with no failures (`ALL CHECKS PASSED (full)`). All three leav
 
 - `reproduce.sh`: fetch, build and check, as above.
 - `lean/`: the Lake project.
-  - `Garden/`: 21 files. 19 are the six-input proof, the import closure of `CnfRuns`, `DirectRuns` and `Mod3Upper`/`CircuitDual`. `TwoGateStep` and `Mod3Seven` are the seven-input statements.
+  - `Garden/`: 22 files. 19 are the six-input proof, the import closure of `CnfRuns`, `DirectRuns` and `Mod3Upper`/`CircuitDual`. `TwoGateStep` and `Mod3Seven` are the seven-input statements. `ProvingGround` is the six-input bound in the model of `colpg/proving-ground-mod3`.
   - `CnfExport.lean`, `LratDirect.lean` and `LratCheck.lean`: the executables.
   - `Axioms.lean`.
   - `direct/`: the Std-only package for the executables.
   - `controls/`: the must-fail controls and witnesses.
 - `note/`: the technical note (`mod3-6-note.pdf`), its LaTeX source and figures, and `build.sh`, which typesets it byte-for-byte in a pinned TeX Live image.
 - `scripts/recheck.py`: the re-check driver; `scripts/lean_controls.py`: the Lean controls.
+- `crosscheck/`: the comparison of four-input circuit lists with `colpg/proving-ground-mod3`. Not part of the proof.
 - `results/`:
   - `mac_recheck_results.tsv` and `mac_recheck_summary.out`: the full Mac re-check.
   - `mac_recheck_pins.txt` and `mac_recheck_provenance.txt`: the Mac re-check's pins and source provenance.

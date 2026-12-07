@@ -2,22 +2,24 @@
 
     python3 scripts/lean_controls.py        (from the repository root, after the Lean build)
 
-* The two `*-must-fail.lean` files hold 35 controls, `K1`–`K15` and `D1`–`D20`. Each is a theorem
+* The three `*-must-fail.lean` files hold 39 controls, `K1`–`K15`, `D1`–`D20` and `G1`–`G4`. Each is a theorem
   whose statement has been mutated, keeping the original proof (verbatim, or adapted only to the
   mutated shape); each comment says what changed. Every control must FAIL, and the error that Lean
   reports inside its declaration must be the one its mutation causes: `EXPECTED` below gives, for each
   control, a pattern for that diagnostic. Further errors inside a control are reported but allowed.
   An error outside every control (an import, a helper `def`) fails the check, since a broken file
   would make every control fail for the wrong reason.
-* The two `*-witness.lean` files must build with no error. They show that several mutated claims
+* The three `*-witness.lean` files must build with no error. They show that several mutated claims
   are false, not merely unprovable by the reused proof.
 """
 import os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAN = os.path.join(ROOT, 'lean')
-MUST_FAIL = ['controls/2026-10-24-cnf-must-fail.lean', 'controls/2026-10-25-direct-must-fail.lean']
-WITNESS = ['controls/2026-10-24-cnf-witness.lean', 'controls/2026-10-25-direct-witness.lean']
+MUST_FAIL = ['controls/2026-10-24-cnf-must-fail.lean', 'controls/2026-10-25-direct-must-fail.lean',
+             'controls/2026-12-07-provingground-must-fail.lean']
+WITNESS = ['controls/2026-10-24-cnf-witness.lean', 'controls/2026-10-25-direct-witness.lean',
+           'controls/2026-12-07-provingground-witness.lean']
 
 # The diagnostic each mutation causes (the "fails at" column of the controls' tables in the
 # research logs of 2026-10-24 23:01 and 2026-10-25 04:30), as a regex over the full error message.
@@ -57,10 +59,14 @@ EXPECTED = {
     'D18': r'r ≤ x\.hi\s+but is expected to have type\s+r < x\.hi',
     'D19': r'i < x\.leaves\.length\s+but is expected to have type\s+i \+ 1 < x\.leaves\.length',
     'D20': r'LB 6 \(mod3 1\) 13\s+but is expected to have type\s+LB 6 \(mod3 1\) 14',
+    'G1': r'Mod3\.low_6_1\.Statement\s+but is expected to have type\s+¬Mod3\.HasSize 6 \(Mod3\.mod3 1\) 13',
+    'G2': r'LB 6 \(mod3 1\) 12\s+but is expected to have type\s+LB 6 \(mod3 1\) 13',
+    'G3': r'LB 6 \(mod3 2\) 13\s+but is expected to have type\s+LB 6 \(mod3 1\) 13',
+    'G4': r'List\.take \(o - x\.length \+ 1\) gs[\s\S]*but is expected to have type[\s\S]*List\.take \(o - x\.length\) gs',
 }
 DECL = re.compile(r'^(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+|noncomputable\s+)*'
                   r'(theorem|lemma|def|abbrev|instance|example|structure|inductive|section|end|namespace)\b\s*(\S*)')
-CONTROL = re.compile(r'^([KD]\d+)_\w*$')
+CONTROL = re.compile(r'^([KDG]\d+)_\w*$')
 MSG = re.compile(r'^\S+\.lean:(\d+):(\d+): (error|warning|info)(?:\([^)]*\))?: ', re.M)  # Lean may tag a message: error(lean.unknownIdentifier):
 
 
@@ -131,7 +137,7 @@ def main():
     if missing:
         print('controls not found: %s' % ', '.join(missing))
         ok = False
-    print('LEAN CONTROLS %s' % ('PASSED: all %d must-fail controls fail with their intended error, both '
+    print('LEAN CONTROLS %s' % ('PASSED: all %d must-fail controls fail with their intended error, the '
                                 'witness files build' % len(EXPECTED) if ok else 'FAILED'))
     sys.exit(0 if ok else 1)
 

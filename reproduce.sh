@@ -165,9 +165,9 @@ text = open(sys.argv[1]).read()
 items = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", text.replace('\n', ' '))
 allowed = {'propext', 'Classical.choice', 'Quot.sound'}
 bad = [(n, a) for n, a in items if not {x.strip() for x in a.split(',') if x.strip()} <= allowed]
-if len(items) != 17 or bad or 'does not depend on any axioms' in text:
+if len(items) != 20 or bad or 'does not depend on any axioms' in text:
     sys.exit('unexpected axioms: %d theorems listed, %s' % (len(items), bad))
-print('AXIOMS OK: all 17 theorems use only propext, Classical.choice, Quot.sound (no sorryAx, no native_decide)')
+print('AXIOMS OK: all 20 theorems use only propext, Classical.choice, Quot.sound (no sorryAx, no native_decide)')
 PY
 }
 

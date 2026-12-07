@@ -1,0 +1,8 @@
+# python3 -I xcheck_kardashev.py <clone>/Mod3/Statements.lean
+# colpg/proving-ground-mod3 at 12fc2a1e52dab8bae6f7c4417082956a09af0243 (the file is unchanged since f61a00c, where the comparison was first run on 2026-12-05); Statements.lean sha256 75f5612f46f19541b21253a8babd5e0b30716aad34662914586cbb1f1e170619
+# run 2026-12-07 UTC
+their packed circuits: 434, distinct: 434
+of theirs: 0 do not compute MOD3^0_4 at the last wire; 0 have a gate that does not read two distinct earlier wires
+our models: 456
+classes: theirs 83, ours 83, in both 83, only theirs 0, only ours 0; sets equal: True
+control, one of our classes removed: only theirs 1; sets equal: False

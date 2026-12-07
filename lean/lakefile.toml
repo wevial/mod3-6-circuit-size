@@ -7,11 +7,12 @@ scope = "leanprover-community"
 rev = "v4.33.1"
 
 # The import closure of CnfRuns.mod3_6_size_13, DirectRuns.mod3_6_size_13_direct,
-# Mod3Upper / CircuitDual and Mod3Seven (the seven-input consequences): 21 files under Garden/,
+# Mod3Upper / CircuitDual, Mod3Seven (the seven-input consequences) and ProvingGround (the bound in
+# the model of colpg/proving-ground-mod3): 22 files under Garden/,
 # unchanged from the research repository.
 [[lean_lib]]
 name = "Garden"
-roots = ["Garden.CnfRuns", "Garden.DirectRuns", "Garden.Mod3Seven"]
+roots = ["Garden.CnfRuns", "Garden.DirectRuns", "Garden.Mod3Seven", "Garden.ProvingGround"]
 globs = ["Garden.+"]
 
 # Streams a binary LRAT proof through Lean core's verified checker (Garden/LratStream.lean).
