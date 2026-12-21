@@ -24,7 +24,9 @@ Proved (axioms: the standard three):
   satisfies `Order`, `SymInOrd S` and `TableOK S` together. The proof is a well-founded descent
   on the key sequence, read as a base-`M` number: a violated `Order` swaps the two gates
   (`SymBreak.swap_nodes`), a violated `SymInOrd` or `TableOK` swaps two inputs (`tr_nodes`), and
-  each step keeps every key before the first change and lowers the key there.
+  each step keeps every key before the first change and lowers the key there. It is the one-output
+  case of `canonicalL` (2026-10-27): the same for any list of outputs and any relational spec
+  `F` unchanged by those swaps (`ComputesL`, `SymOnL`), used for `m3v4g11`'s two outputs.
 * `mod3_6_canonical`: the instance the r = 12 run uses, `MOD3^1_6` with `S` = all six inputs,
   including `first01`.
 * `c13_satisfies`: the 13-gate circuit decoded from the r = 13 SAT model satisfies these Lean
@@ -43,6 +45,7 @@ an output bit; `sym`'s no-dead-gate half and `allin`.
 import Garden.SymBreak
 import Garden.Mod3SemBounds
 import Garden.Mod3Upper
+import Mathlib.Order.Lattice.Nat
 
 namespace SymCanon
 open CircuitDual SymBreak
@@ -226,17 +229,43 @@ theorem tr_nodes (n u v : ℕ) (hu : u < n) (hv : v < n) (x : List Bool) (hx : x
     rw [swapIn_length] at hL
     exact ⟨by unfold tr; split_ifs <;> omega, fun i => by unfold tr; split_ifs <;> omega⟩
 
-theorem tr_computes (n : ℕ) (S : ℕ → Prop) (hS : ∀ u, S u → u < n) (f : List Bool → Bool)
-    (hf : SymOn n S f) (u v : ℕ) (hu : S u) (hv : S v) (gs : List Gate) (o : ℕ) (neg : Bool)
-    (ho : n ≤ o) (hc : ComputesAt n f gs o neg) :
-    ComputesAt n f (gs.map (ren (tr u v))) o neg := by
+/-- Outputs `os` (a list of nodes) satisfy a relational spec `F` on every row: `F x ys` with `ys`
+the outputs' values on `x`. One output `o` xor `neg` computing `f` is `F x ys := ys = [neg ^^ f x]`
+(`computesL_single`); several outputs, any negations and don't-cares are folded into `F`. -/
+def ComputesL (n : ℕ) (F : List Bool → List Bool → Prop) (gs : List Gate) (os : List ℕ) : Prop :=
+  ∀ x : List Bool, x.length = n → F x (os.map fun o => (run x gs).getD o false)
+
+/-- `F` allows on `x` what it allows on `x` with two inputs of `S` swapped. -/
+def SymOnL (n : ℕ) (S : ℕ → Prop) (F : List Bool → List Bool → Prop) : Prop :=
+  ∀ u v, S u → S v → ∀ x : List Bool, x.length = n → ∀ ys, F (swapIn u v x) ys → F x ys
+
+lemma computesL_single (n : ℕ) (f : List Bool → Bool) (gs : List Gate) (o : ℕ) (neg : Bool) :
+    ComputesL n (fun x ys => ys = [neg ^^ f x]) gs [o] ↔ ComputesAt n f gs o neg := by
+  unfold ComputesL ComputesAt outAt
+  refine forall_congr' fun x => imp_congr_right fun _ => ?_
+  simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true]
+  cases neg <;> cases f x <;> cases (run x gs).getD o false <;> simp
+
+lemma symOnL_single (n : ℕ) (S : ℕ → Prop) (f : List Bool → Bool) (hf : SymOn n S f) (neg : Bool) :
+    SymOnL n S (fun x ys => ys = [neg ^^ f x]) := by
+  intro u v hu hv x hx ys h; rw [h, hf u v hu hv x hx]
+
+theorem tr_computesL (n : ℕ) (S : ℕ → Prop) (hS : ∀ u, S u → u < n) (F : List Bool → List Bool → Prop)
+    (hf : SymOnL n S F) (u v : ℕ) (hu : S u) (hv : S v) (gs : List Gate) (os : List ℕ)
+    (ho : ∀ o ∈ os, n ≤ o) (hc : ComputesL n F gs os) :
+    ComputesL n F (gs.map (ren (tr u v))) os := by
   intro x hx
   have hu' := hS u hu; have hv' := hS v hv
-  have h := (tr_nodes n u v hu' hv' x hx gs).2 o
-  have ho' : tr u v o = o := by unfold tr; split_ifs <;> omega
-  unfold outAt; rw [h, ho']
-  have := hc (swapIn u v x) (by rw [swapIn_length, hx])
-  unfold outAt at this; rw [this, hf u v hu hv x hx]
+  have e : os.map (fun o => (run x (gs.map (ren (tr u v)))).getD o false) =
+      os.map (fun o => (run (swapIn u v x) gs).getD o false) := by
+    apply List.map_congr_left
+    intro o hoo
+    rw [(tr_nodes n u v hu' hv' x hx gs).2 o]
+    have := ho o hoo
+    have ho' : tr u v o = o := by unfold tr; split_ifs <;> omega
+    rw [ho']
+  rw [e]
+  exact hf u v hu hv x hx _ (hc _ (by rw [swapIn_length, hx]))
 
 lemma tr_shaped (n u v : ℕ) (hu : u < n) (hv : v < n) (gs : List Gate) (h : Shaped n gs) :
     Shaped n (gs.map (ren (tr u v))) :=
@@ -322,17 +351,17 @@ lemma mu_lt (N : ℕ) (A B B' : List Gate) (g g' : Gate) (hlen : B'.length = B.l
 /-! ### Swapping two adjacent gates (`order`) -/
 
 /-- If gate `g2` does not read gate `g1` (node `p = n + pre.length`), listing `g2` first and
-renaming later reads by `p ↔ p + 1` gives a shaped, normal circuit computing the same function,
-with output `sw p o`. -/
-theorem swap_step (n : ℕ) (f : List Bool → Bool) (neg : Bool) (pre post : List Gate) (g1 g2 : Gate)
-    (o : ℕ) (hsh : Shaped n (pre ++ g1 :: g2 :: post)) (hnorm : Normal (pre ++ g1 :: g2 :: post))
-    (ho1 : n ≤ o) (ho2 : o < n + (pre.length + 2 + post.length))
-    (hc : ComputesAt n f (pre ++ g1 :: g2 :: post) o neg) (hind : ¬ Reads g2 (n + pre.length)) :
+renaming later reads by `p ↔ p + 1` gives a shaped, normal circuit meeting the same spec, with
+outputs `os.map (sw p)`. -/
+theorem swap_stepL (n : ℕ) (F : List Bool → List Bool → Prop) (pre post : List Gate) (g1 g2 : Gate)
+    (os : List ℕ) (hsh : Shaped n (pre ++ g1 :: g2 :: post)) (hnorm : Normal (pre ++ g1 :: g2 :: post))
+    (ho : ∀ o ∈ os, n ≤ o ∧ o < n + (pre.length + 2 + post.length))
+    (hc : ComputesL n F (pre ++ g1 :: g2 :: post) os) (hind : ¬ Reads g2 (n + pre.length)) :
     Shaped n (pre ++ g2 :: g1 :: post.map (ren (sw (n + pre.length)))) ∧
     Normal (pre ++ g2 :: g1 :: post.map (ren (sw (n + pre.length)))) ∧
-    n ≤ sw (n + pre.length) o ∧ sw (n + pre.length) o < n + (pre.length + 2 + post.length) ∧
-    ComputesAt n f (pre ++ g2 :: g1 :: post.map (ren (sw (n + pre.length))))
-      (sw (n + pre.length) o) neg := by
+    (∀ o ∈ os.map (sw (n + pre.length)), n ≤ o ∧ o < n + (pre.length + 2 + post.length)) ∧
+    ComputesL n F (pre ++ g2 :: g1 :: post.map (ren (sw (n + pre.length))))
+      (os.map (sw (n + pre.length))) := by
   set p := n + pre.length with hp
   unfold Shaped at hsh
   rw [shapedFrom_append] at hsh
@@ -350,7 +379,7 @@ theorem swap_step (n : ℕ) (f : List Bool → Bool) (neg : Bool) (pre post : Li
       pre ++ g2 :: g1 :: post.map (ren (sw p)) := by
     simp only [List.map_append, List.map_cons, List.map_nil, hfix1, hfix2]
     rw [List.map_congr_left hfix, List.map_id']; simp
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · unfold Shaped; rw [shapedFrom_append]; simp only [ShapedFrom]
     refine ⟨hpre, ⟨h2ab, h2b'⟩, ⟨h1ab, by omega⟩, ?_⟩
     apply shapedFrom_map (sw p) (fun a b e => by rw [← sw_inv p a, e, sw_inv]) _ post _ hpost
@@ -362,8 +391,10 @@ theorem swap_step (n : ℕ) (f : List Bool → Bool) (neg : Bool) (pre post : Li
     · exact hnorm g (by simp)
     · exact hnorm g (by simp)
     · exact ren_normal _ g0 (hnorm g0 (by simp [hg0]))
-  · unfold sw; split_ifs <;> omega
-  · unfold sw; split_ifs <;> omega
+  · intro o' ho'
+    obtain ⟨o, hoo, rfl⟩ := List.mem_map.mp ho'
+    have := ho o hoo
+    unfold sw; split_ifs <;> omega
   · intro x hx
     have hR := swap_nodes x pre post g1 g2 p (by rw [hx]) (by omega) h1b hind.1 hind.2
     have hrun : run x (pre ++ g2 :: g1 :: post.map (ren (sw p))) =
@@ -371,48 +402,57 @@ theorem swap_step (n : ℕ) (f : List Bool → Bool) (neg : Bool) (pre post : Li
       rw [← hlist, ← run_map_sortG x ((pre ++ [g2, g1] ++ post).map (mapG (sw p))), List.map_map]
       rfl
     have e1 : pre ++ [g1, g2] ++ post = pre ++ g1 :: g2 :: post := by simp
-    have hco := hc x hx
-    unfold outAt at hco ⊢
-    rw [hrun, hR.2, sw_inv, e1]; exact hco
+    have e2 : (os.map (sw p)).map (fun o => (run x (pre ++ g2 :: g1 :: post.map (ren (sw p)))).getD o false) =
+        os.map (fun o => (run x (pre ++ g1 :: g2 :: post)).getD o false) := by
+      rw [List.map_map]
+      apply List.map_congr_left
+      intro o _
+      simp only [Function.comp]
+      rw [hrun, hR.2, sw_inv, e1]
+    rw [e2]; exact hc x hx
 
 /-! ### The descent -/
 
-/-- **The canonical form.** Let `f` (on `n` inputs) be unchanged by swapping any two inputs of
-`S`. Every shaped, normal circuit computing `f` with output `(o, neg)` has a shaped, normal
-circuit of the same length computing `f` that satisfies `Order`, `SymInOrd S` and `TableOK S`. -/
-theorem canonical (n : ℕ) (S : ℕ → Prop) (hS : ∀ u, S u → u < n) (f : List Bool → Bool)
-    (hf : SymOn n S f) (neg : Bool) (gs : List Gate) (o : ℕ) (hsh : Shaped n gs)
-    (hnorm : Normal gs) (ho1 : n ≤ o) (ho2 : o < n + gs.length) (hc : ComputesAt n f gs o neg) :
-    ∃ gs' o', gs'.length = gs.length ∧ Shaped n gs' ∧ Normal gs' ∧ n ≤ o' ∧
-      o' < n + gs'.length ∧ ComputesAt n f gs' o' neg ∧ Order n gs' ∧ SymInOrd S gs' ∧
-      TableOK S gs' := by
+/-- **The canonical form, for any outputs and any spec.** Let the spec `F` (on `n` inputs) allow
+the same output values after swapping any two inputs of `S`. Every shaped, normal circuit whose
+outputs `os` (all gates) meet `F` has a shaped, normal circuit of the same length, with as many
+outputs, all gates, meeting `F`, that satisfies `Order`, `SymInOrd S` and `TableOK S`. -/
+theorem canonicalL (n : ℕ) (S : ℕ → Prop) (hS : ∀ u, S u → u < n) (F : List Bool → List Bool → Prop)
+    (hf : SymOnL n S F) (gs : List Gate) (os : List ℕ) (hsh : Shaped n gs)
+    (hnorm : Normal gs) (ho : ∀ o ∈ os, n ≤ o ∧ o < n + gs.length) (hc : ComputesL n F gs os) :
+    ∃ gs' os', gs'.length = gs.length ∧ os'.length = os.length ∧ Shaped n gs' ∧ Normal gs' ∧
+      (∀ o ∈ os', n ≤ o ∧ o < n + gs'.length) ∧ ComputesL n F gs' os' ∧ Order n gs' ∧
+      SymInOrd S gs' ∧ TableOK S gs' := by
   classical
   obtain ⟨L, hL⟩ : ∃ L, gs.length = L := ⟨_, rfl⟩
-  suffices H : ∀ k, ∀ gs : List Gate, ∀ o, gs.length = L → μ (n + L) gs = k → Shaped n gs →
-      Normal gs → n ≤ o → o < n + gs.length → ComputesAt n f gs o neg →
-      ∃ gs' o', gs'.length = gs.length ∧ Shaped n gs' ∧ Normal gs' ∧ n ≤ o' ∧
-        o' < n + gs'.length ∧ ComputesAt n f gs' o' neg ∧ Order n gs' ∧ SymInOrd S gs' ∧
-        TableOK S gs' from H _ gs o hL rfl hsh hnorm ho1 ho2 hc
+  obtain ⟨Lo, hLo⟩ : ∃ Lo, os.length = Lo := ⟨_, rfl⟩
+  suffices H : ∀ k, ∀ gs : List Gate, ∀ os : List ℕ, gs.length = L → os.length = Lo →
+      μ (n + L) gs = k → Shaped n gs → Normal gs → (∀ o ∈ os, n ≤ o ∧ o < n + gs.length) →
+      ComputesL n F gs os →
+      ∃ gs' os', gs'.length = gs.length ∧ os'.length = os.length ∧ Shaped n gs' ∧ Normal gs' ∧
+        (∀ o ∈ os', n ≤ o ∧ o < n + gs'.length) ∧ ComputesL n F gs' os' ∧ Order n gs' ∧
+        SymInOrd S gs' ∧ TableOK S gs' from H _ gs os hL hLo rfl hsh hnorm ho hc
   intro k
   induction k using Nat.strong_induction_on with
   | _ k ih =>
-  intro gs o hL hk hsh hnorm ho1 ho2 hc
+  intro gs os hL hLo hk hsh hnorm ho hc
   have bnd : ∀ gs'' : List Gate, Shaped n gs'' → gs''.length = L →
       ∀ h ∈ gs'', h.a < n + L ∧ h.b < n + L := by
     intro gs'' hs hl h hh
     have := shapedFrom_bound n gs'' hs h hh; rw [hl] at this; omega
-  have descend : ∀ gs'' o'', gs''.length = L → Shaped n gs'' → Normal gs'' → n ≤ o'' →
-      o'' < n + gs''.length → ComputesAt n f gs'' o'' neg → μ (n + L) gs'' < k →
-      ∃ gs' o', gs'.length = gs.length ∧ Shaped n gs' ∧ Normal gs' ∧ n ≤ o' ∧
-        o' < n + gs'.length ∧ ComputesAt n f gs' o' neg ∧ Order n gs' ∧ SymInOrd S gs' ∧
-        TableOK S gs' := by
-    intro gs'' o'' hl hs hn h1 h2 hc' hlt
-    obtain ⟨gs', o', e, r⟩ := ih _ hlt gs'' o'' hl rfl hs hn h1 h2 hc'
-    exact ⟨gs', o', by rw [e, hl, hL], r⟩
+  have descend : ∀ gs'' os'', gs''.length = L → os''.length = Lo → Shaped n gs'' → Normal gs'' →
+      (∀ o ∈ os'', n ≤ o ∧ o < n + gs''.length) → ComputesL n F gs'' os'' → μ (n + L) gs'' < k →
+      ∃ gs' os', gs'.length = gs.length ∧ os'.length = os.length ∧ Shaped n gs' ∧ Normal gs' ∧
+        (∀ o ∈ os', n ≤ o ∧ o < n + gs'.length) ∧ ComputesL n F gs' os' ∧ Order n gs' ∧
+        SymInOrd S gs' ∧ TableOK S gs' := by
+    intro gs'' os'' hl hlo hs hn ho' hc' hlt
+    obtain ⟨gs', os', e, eo, r⟩ := ih _ hlt gs'' os'' hl hlo rfl hs hn ho' hc'
+    exact ⟨gs', os', by rw [e, hl, hL], by rw [eo, hlo, hLo], r⟩
+  have ho1 : ∀ o ∈ os, n ≤ o := fun o h => (ho o h).1
   by_cases hO : Order n gs
   · by_cases hI : SymInOrd S gs
     · by_cases hT : TableOK S gs
-      · exact ⟨gs, o, rfl, hsh, hnorm, ho1, ho2, hc, hO, hI, hT⟩
+      · exact ⟨gs, os, rfl, rfl, hsh, hnorm, ho, hc, hO, hI, hT⟩
       · -- the first gate is `(1, 0, 0)` on two inputs of `S`: swap those inputs
         unfold TableOK at hT; push Not at hT
         obtain ⟨h0, hSa, hSb, hT100⟩ := hT
@@ -423,9 +463,9 @@ theorem canonical (n : ℕ) (S : ℕ → Prop) (hS : ∀ u, S u → u < n) (f : 
           have hab : g.a < g.b := hsh.1.1
           have ha := hS _ hSa; have hb := hS _ hSb
           obtain ⟨e1, e2, hT'⟩ := ren_tr_table g hab hT100
-          apply descend ((g :: B).map (ren (tr g.a g.b))) o (by simpa using hL)
-            (tr_shaped n _ _ ha hb _ hsh) (normal_map _ _ hnorm) ho1 (by simpa using ho2)
-            (tr_computes n S hS f hf _ _ hSa hSb _ o neg ho1 hc)
+          apply descend ((g :: B).map (ren (tr g.a g.b))) os (by simpa using hL) hLo
+            (tr_shaped n _ _ ha hb _ hsh) (normal_map _ _ hnorm) (by simpa using ho)
+            (tr_computesL n S hS F hf _ _ hSa hSb _ os ho1 hc)
           rw [← hk, List.map_cons]
           have hs' := tr_shaped n _ _ ha hb _ hsh
           have hl' : ((g :: B).map (ren (tr g.a g.b))).length = L := by simpa using hL
@@ -464,8 +504,8 @@ theorem canonical (n : ℕ) (S : ℕ → Prop) (hS : ∀ u, S u → u < n) (f : 
         rw [List.map_append, List.map_cons, List.map_congr_left hfixA, List.map_id']
       have hs' := tr_shaped n u v hu' hv' _ hsh
       have hl' : ((A ++ g :: B).map (ren (tr u v))).length = L := by simpa using hL
-      apply descend _ o hl' hs' (normal_map _ _ hnorm) ho1 (by simpa using ho2)
-        (tr_computes n S hS f hf u v hSu hSv _ o neg ho1 hc)
+      apply descend _ os hl' hLo hs' (normal_map _ _ hnorm) (by simpa using ho)
+        (tr_computesL n S hS F hf u v hSu hSv _ os ho1 hc)
       rw [← hk, hmap]
       rw [hmap] at hs' hl'
       apply mu_lt (n + L) A B _ g _ (by simp)
@@ -482,17 +522,36 @@ theorem canonical (n : ℕ) (S : ℕ → Prop) (hS : ∀ u, S u → u < n) (f : 
       rw [List.drop_eq_getElem_cons (show i < gs.length by omega),
         List.drop_eq_getElem_cons (show i + 1 < gs.length by omega)]
     subst hpl
-    simp only [List.length_append, List.length_cons] at ho2 hL
-    obtain ⟨hs', hn', h1, h2, hc'⟩ := swap_step n f neg pre post g1 g2 o hsh hnorm ho1
-      (by omega) hc hnr'
+    simp only [List.length_append, List.length_cons] at ho hL
+    obtain ⟨hs', hn', ho', hc'⟩ := swap_stepL n F pre post g1 g2 os hsh hnorm
+      (fun o h => by have := ho o h; omega) hc hnr'
     have hl' : (pre ++ g2 :: g1 :: post.map (ren (sw (n + pre.length)))).length = L := by
       simp; omega
-    apply descend _ _ hl' hs' hn' h1 (by simp; omega) hc'
+    apply descend _ _ hl' (by simpa using hLo) hs' hn' (fun o h => by have := ho' o h; simp; omega) hc'
     rw [← hk]
     apply mu_lt (n + L) pre (g2 :: post) (g1 :: post.map (ren (sw (n + pre.length)))) g1 g2
       (by simp)
     · intro h hh; exact bnd _ hs' hl' h (by simp at hh ⊢; tauto)
     · exact key_lt_of_pairLt _ _ _ (bnd _ hs' hl' g2 (by simp)).2 hlt'
+
+/-- **The canonical form.** Let `f` (on `n` inputs) be unchanged by swapping any two inputs of
+`S`. Every shaped, normal circuit computing `f` with output `(o, neg)` has a shaped, normal
+circuit of the same length computing `f` that satisfies `Order`, `SymInOrd S` and `TableOK S`.
+The one-output case of `canonicalL`. -/
+theorem canonical (n : ℕ) (S : ℕ → Prop) (hS : ∀ u, S u → u < n) (f : List Bool → Bool)
+    (hf : SymOn n S f) (neg : Bool) (gs : List Gate) (o : ℕ) (hsh : Shaped n gs)
+    (hnorm : Normal gs) (ho1 : n ≤ o) (ho2 : o < n + gs.length) (hc : ComputesAt n f gs o neg) :
+    ∃ gs' o', gs'.length = gs.length ∧ Shaped n gs' ∧ Normal gs' ∧ n ≤ o' ∧
+      o' < n + gs'.length ∧ ComputesAt n f gs' o' neg ∧ Order n gs' ∧ SymInOrd S gs' ∧
+      TableOK S gs' := by
+  obtain ⟨gs', os', e, eo, hs, hn, ho, hc', hO, hI, hT⟩ :=
+    canonicalL n S hS _ (symOnL_single n S f hf neg) gs [o] hsh hnorm
+      (by simpa using ⟨ho1, ho2⟩) ((computesL_single n f gs o neg).mpr hc)
+  obtain ⟨o', rfl⟩ : ∃ o', os' = [o'] := by
+    match os', eo with
+    | [o'], _ => exact ⟨o', rfl⟩
+  have := ho o' (by simp)
+  exact ⟨gs', o', e, hs, hn, this.1, this.2, (computesL_single n f gs' o' neg).mp hc', hO, hI, hT⟩
 
 /-! ### Corollaries: `first01`, and the two instances the runs used -/
 

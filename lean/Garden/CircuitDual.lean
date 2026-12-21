@@ -21,7 +21,11 @@ Not proved: anything about what `s` is. The research question (is `size(MOD3^1_6
 is the SAT search in `research/circuits/`; this file only shows that one answer settles both
 `r = 1` and `r = 2`.
 -/
-import Mathlib
+import Mathlib.Algebra.Order.Ring.Nat
+import Mathlib.Algebra.Order.Sub.Basic
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Data.List.GetD
+import Mathlib.Data.Nat.SuccPred
 
 namespace CircuitDual
 

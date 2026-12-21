@@ -1,5 +1,7 @@
 import Garden.CnfGen
 import Garden.Tower
+import Mathlib.Data.Int.ConditionallyCompleteOrder
+import Mathlib.Data.Int.Star
 
 /-!
 # Every `Adm` circuit satisfies its run's generated CNF
@@ -607,7 +609,7 @@ lemma symCls_good (h : Adm n f R gs o negb) : ∀ e ∈ symCls n gs.length, Good
         rcases hr with hr | hr <;> [left; right] <;> omega
       · have := ev_sel_self n gs o negb (n + k); rwa [gt_add n gs k hk] at this
 
-lemma orderCls_good (h : Adm n f R gs o negb) :
+lemma orderCls_good (hO : Order n gs) :
     ∀ e ∈ orderCls n gs.length, Good (ev n gs o negb) e := by
   intro e he
   simp only [orderCls, List.mem_flatMap, List.mem_filterMap, List.mem_filter, mem_gates] at he
@@ -618,7 +620,7 @@ lemma orderCls_good (h : Adm n f R gs o negb) :
   · by_cases h2 : (gt n gs (i + 1)).a = b.1 ∧ (gt n gs (i + 1)).b = b.2
     · exfalso
       have hj : i - n + 1 < gs.length := by omega
-      have hO := h.order (i - n) hj
+      have hO := hO (i - n) hj
       rw [← gt_add n gs (i - n + 1) hj, ← gt_add n gs (i - n) (by omega),
         show n + (i - n + 1) = i + 1 by omega, show n + (i - n) = i by omega] at hO
       have hbi := of_decide_eq_true hbi
@@ -671,7 +673,7 @@ lemma allinCls_good (h : Adm n f R gs o negb) (hA : R.allin = true) (tt : ℕ �
 lemma nodeV_eq_V (x : List Bool) (t : ℕ) (hx : x = row n t) (i : ℕ) : V gs x i = nodeV n gs t i := by
   subst hx; rfl
 
-lemma distinctCls_good (h : Adm n f R gs o negb) :
+lemma distinctCls_good (hD : ∀ j < gs.length, ¬ Redundant n gs {x | x.length = n} j) :
     ∀ e ∈ distinctCls n gs.length, Good (ev n gs o negb) e := by
   have hT : ∀ x ∈ ({x | x.length = n} : Set (List Bool)), ∃ t ∈ rows n, x = row n t :=
     fun x hx => row_surj n x hx
@@ -679,7 +681,7 @@ lemma distinctCls_good (h : Adm n f R gs o negb) :
   simp only [distinctCls, List.mem_append, List.mem_flatMap] at he
   rcases he with ⟨i, hi, g, hg, he⟩ | ⟨c, hc, he⟩
   · rw [mem_gates] at hi
-    have hd := h.distinct (i - n) (by omega)
+    have hd := hD (i - n) (by omega)
     have hgv : ∀ t, nodeV n gs t (n + (i - n)) = nodeV n gs t i := fun t => by
       rw [show n + (i - n) = i by omega]
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
@@ -735,7 +737,7 @@ lemma distinctCls_good (h : Adm n f R gs o negb) :
     have hi : i ∈ gates n gs.length := hsub.subset (by simp)
     have hi2 : i2 ∈ gates n gs.length := hsub.subset (by simp)
     rw [mem_gates] at hi hi2
-    have hd := h.distinct (i2 - n) (by omega)
+    have hd := hD (i2 - n) (by omega)
     have hgv : ∀ t, nodeV n gs t (n + (i2 - n)) = nodeV n gs t i2 := fun t => by
       rw [show n + (i2 - n) = i2 by omega]
     have hgv' : ∀ t, nodeV n gs t (n + (i - n)) = nodeV n gs t i := fun t => by
@@ -1089,7 +1091,7 @@ end Bounds
 section Rest
 variable (n : ℕ) (f : List Bool → Bool) (R : Opts) (gs : List Gate) (o : ℕ) (negb : Bool)
 
-lemma chainCls_good (h : Adm n f R gs o negb) (hI : SymInOrd R.S gs) (u w : ℕ) (hu : R.S u)
+lemma chainCls_good (hs : Shaped n gs) (hI : SymInOrd R.S gs) (u w : ℕ) (hu : R.S u)
     (hw : R.S w) (huw : u < w) : ∀ e ∈ chainCls n gs.length u w, Good (ev n gs o negb) e := by
   intro e he
   simp only [chainCls, List.mem_map, List.mem_filter, decide_eq_true_eq] at he
@@ -1102,7 +1104,7 @@ lemma chainCls_good (h : Adm n f R gs o negb) (hI : SymInOrd R.S gs) (u w : ℕ)
   rw [List.length_take] at hk
   have hk' : k < gs.length := by omega
   rw [List.getElem_take] at hgu
-  have hm := sel_mem n gs h.shaped (n + k) (by omega) (by omega)
+  have hm := sel_mem n gs hs (n + k) (by omega) (by omega)
   rw [gt_add n gs k hk'] at hm
   refine good_pos (.sel (n + k) gs[k].a gs[k].b) (List.mem_cons_of_mem _ (List.mem_map.mpr
     ⟨_, List.mem_filter.mpr ⟨hm, ?_⟩, rfl⟩)) ?_
@@ -1110,11 +1112,10 @@ lemma chainCls_good (h : Adm n f R gs o negb) (hI : SymInOrd R.S gs) (u w : ℕ)
   · have := ev_sel_self n gs o negb (n + k); rwa [gt_add n gs k hk'] at this
 
 /-- The first gate's table, from `TableOK`. -/
-lemma table_good (h : Adm n f R gs o negb) (hT : TableOK R.S gs) (c : List L)
+lemma table_good (hpos : 0 < gs.length) (hT : TableOK R.S gs) (c : List L)
     (h1 : ng (.fbit n false true) ∈ c) (h2 : pos (.fbit n true false) ∈ c)
     (h3 : pos (.fbit n true true) ∈ c) (hS : R.S (gt n gs n).a ∧ R.S (gt n gs n).b) :
     Good (ev n gs o negb) (.cl c) := by
-  have hpos : 0 < gs.length := by have := h.out_lo; have := h.out_hi; omega
   have hg : gt n gs n = gs[0] := by rw [gt_eq n gs n (by omega)]; simp
   have hT' := hT hpos (hg ▸ hS.1) (hg ▸ hS.2)
   rw [← hg] at hT'
@@ -1193,13 +1194,13 @@ theorem events_good (n : ℕ) (f : List Bool → Bool) (R : Opts) (gs : List Gat
   refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨coreDecls_good n gs o negb, coreCls_good n gs o negb h.shaped h.normal⟩,
     symCls_good n f R gs o negb h⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
   · split_ifs
-    · exact orderCls_good n f R gs o negb h
+    · exact orderCls_good n gs o negb h.order
     · simp
   · split_ifs with hA
     · exact allinCls_good n f R gs o negb h (hF.allin hA) tt htt
     · simp
   · split_ifs
-    · exact distinctCls_good n f R gs o negb h
+    · exact distinctCls_good n gs o negb h.distinct
     · simp
   · split
     · rename_i s hs
@@ -1252,7 +1253,7 @@ theorem events_good (n : ℕ) (f : List Bool → Bool) (R : Opts) (gs : List Gat
       intro x hx
       simp only [syminCls, List.mem_flatMap, List.mem_range] at hx
       obtain ⟨u, hu, hx⟩ := hx
-      exact chainCls_good n f R gs o negb h (h.symin hR) u (u + 1) (hall u (by omega))
+      exact chainCls_good n R gs o negb h.shaped (h.symin hR) u (u + 1) (hall u (by omega))
         (hall (u + 1) (by omega)) (by omega) x hx
     · simp
   · split
@@ -1263,13 +1264,13 @@ theorem events_good (n : ℕ) (f : List Bool → Bool) (R : Opts) (gs : List Gat
       rcases hx with ⟨p, hp, hx⟩ | ⟨c, hc, hx⟩
       · have hp1 : p.1 ∈ S := (List.of_mem_zip hp).1
         have hp2 : p.2 ∈ S := List.mem_of_mem_tail (List.of_mem_zip hp).2
-        exact chainCls_good n f R gs o negb h (h.symin hR) p.1 p.2 (hall _ hp1) (hall _ hp2)
+        exact chainCls_good n R gs o negb h.shaped (h.symin hR) p.1 p.2 (hall _ hp1) (hall _ hp2)
           (hch p hp) x hx
       · obtain ⟨a, b, rfl, hsub⟩ := mem_combs2 _ c hc
         simp only [List.mem_singleton] at hx
         subst hx
         refine good_sel n gs o negb n a b (by simp [tableCl]) fun hsl => ?_
-        exact table_good n f R gs o negb h (h.table hT) _ (by simp [tableCl]) (by simp [tableCl])
+        exact table_good n R gs o negb hpos (h.table hT) _ (by simp [tableCl]) (by simp [tableCl])
           (by simp [tableCl]) ⟨hsl.1 ▸ hall a (hsub.subset (by simp)),
             hsl.2 ▸ hall b (hsub.subset (by simp))⟩
     · simp
@@ -1280,7 +1281,7 @@ theorem events_good (n : ℕ) (f : List Bool → Bool) (R : Opts) (gs : List Gat
       simp only [List.mem_singleton] at hx
       subst hx
       obtain ⟨hab, hbn, -⟩ := nodeV_gate n gs h.shaped n (le_refl n) (by omega) 0
-      exact table_good n f R gs o negb h (h.table hR) _ (by simp [firstTableCl])
+      exact table_good n R gs o negb hpos (h.table hR) _ (by simp [firstTableCl])
         (by simp [firstTableCl]) (by simp [firstTableCl]) ⟨hall _ (by omega), hall _ (by omega)⟩
     · simp
 

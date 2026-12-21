@@ -33,6 +33,8 @@ Not proved here:
 * `sym`'s no-dead-gate half, `allin`.
 -/
 import Garden.CircuitDual
+import Mathlib.Algebra.Order.Ring.Star
+import Mathlib.Tactic.IntervalCases
 
 namespace GateElim
 open CircuitDual

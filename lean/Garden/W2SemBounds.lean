@@ -22,6 +22,7 @@ the r = 8, 9 ledgers' DIMACS sha256 values, which contain these bounds, regenera
 Finite facts by `decide +kernel`. Axioms: the standard three.
 -/
 import Garden.Tower
+import Mathlib
 
 namespace W2SemBounds
 open CircuitDual GateElim Mod3SemBounds Tower
